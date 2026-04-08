@@ -10,7 +10,9 @@
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
-    "setup:ffmpeg": "node scripts/setup-ffmpeg.mjs"
+    "setup:ffmpeg": "node scripts/setup-ffmpeg.mjs",
+    "setup:ytdlp": "node scripts/setup-ytdlp.mjs",
+    "setup:binaries": "node scripts/setup-ytdlp.mjs && node scripts/setup-ffmpeg.mjs"
   },
   "dependencies": {
     "@radix-ui/react-checkbox": "^1.3.3",

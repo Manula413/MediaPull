@@ -5,12 +5,45 @@ use std::process::Stdio;
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::Command;
 
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x08000000;
+
 pub struct YtDlp {
     binary_path: PathBuf,
     ffmpeg_path: Option<PathBuf>,
 }
 
 impl YtDlp {
+    /// Create a Command that hides the console window on Windows
+    /// and uses a sanitized PATH to avoid issues with junction points (e.g. nvm4w)
+    fn command(program: &std::path::Path) -> Command {
+        let mut cmd = Command::new(program);
+        #[cfg(windows)]
+        {
+            cmd.creation_flags(CREATE_NO_WINDOW);
+            // Filter out PATH entries that contain reparse points (junctions/symlinks)
+            // to avoid WinError 448 "untrusted mount point" errors
+            if let Ok(path_var) = std::env::var("PATH") {
+                let clean_path: Vec<&str> = path_var.split(';')
+                    .filter(|entry| {
+                        if entry.is_empty() {
+                            return false;
+                        }
+                        let p = std::path::Path::new(entry);
+                        // Keep the entry if the path doesn't exist (harmless)
+                        // or if it's not a symlink/junction
+                        match std::fs::symlink_metadata(p) {
+                            Ok(meta) => !meta.file_type().is_symlink(),
+                            Err(_) => true,
+                        }
+                    })
+                    .collect();
+                cmd.env("PATH", clean_path.join(";"));
+            }
+        }
+        cmd
+    }
+
     pub fn new(resource_dir: Option<PathBuf>) -> Result<Self, String> {
         let binary_name = if cfg!(windows) { "yt-dlp.exe" } else { "yt-dlp" };
         let ffmpeg_name = if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" };
@@ -54,7 +87,7 @@ impl YtDlp {
 
     /// Check if yt-dlp is available and working
     pub async fn check_availability(&self) -> Result<String, String> {
-        let output = Command::new(&self.binary_path)
+        let output = Self::command(&self.binary_path)
             .arg("--version")
             .output()
             .await
@@ -73,7 +106,7 @@ impl YtDlp {
         let ffmpeg_bin = self.ffmpeg_path.as_deref()
             .unwrap_or_else(|| std::path::Path::new(if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" }));
 
-        let output = Command::new(ffmpeg_bin)
+        let output = Self::command(ffmpeg_bin)
             .arg("-version")
             .output()
             .await
@@ -106,7 +139,7 @@ impl YtDlp {
         
         args.push(url);
         
-        let output = Command::new(&self.binary_path)
+        let output = Self::command(&self.binary_path)
             .args(&args)
             .output()
             .await
@@ -308,7 +341,7 @@ impl YtDlp {
         
         args.push(url);
         
-        let output = Command::new(&self.binary_path)
+        let output = Self::command(&self.binary_path)
             .args(&args)
             .output()
             .await
@@ -483,7 +516,7 @@ impl YtDlp {
         args.push(url.to_string());
 
         log::debug!("Spawning yt-dlp process");
-        let mut child = Command::new(&self.binary_path)
+        let mut child = Self::command(&self.binary_path)
             .args(&args)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())

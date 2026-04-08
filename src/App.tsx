@@ -162,14 +162,6 @@ function App() {
     setCurrentUrl('');
   };
 
-  const handleSelectFolder = async () => {
-    try {
-      await selectDownloadFolder();
-    } catch (err) {
-      debugError('Failed to select folder:', err);
-    }
-  };
-
   const handleSaveSettings = (newSettings: typeof settings) => {
     if (newSettings) {
       saveSettings(newSettings);
@@ -383,7 +375,7 @@ function App() {
       {/* Footer */}
       <div className="flex items-center justify-between px-3 h-9 bg-background/80 backdrop-blur-md select-none sticky bottom-0 z-50 shadow-sm">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">v1.0.0</span>
+          <span className="text-xs text-muted-foreground">v0.1.0</span>
         </div>
         <div className="flex items-center gap-1">
           <Button

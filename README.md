@@ -4,8 +4,7 @@ A free, open-source **YouTube video downloader** desktop application for Windows
 
 Built with Tauri (Rust) + React + TypeScript. Lightweight (~5MB) compared to Electron-based alternatives (~150MB+).
 
-<!-- Add a screenshot here: -->
-<!-- ![MediaPull - YouTube Video Downloader Screenshot](screenshots/app-preview.png) -->
+![MediaPull - YouTube Video Downloader](public/Screenshots/main-preview.png)
 
 ## Features
 
@@ -17,9 +16,18 @@ Built with Tauri (Rust) + React + TypeScript. Lightweight (~5MB) compared to Ele
 - **Subtitle Downloads** in SRT format
 - **Cookie Authentication** to access age-restricted or private content
 - **Dark & Light Theme** with a modern, clean UI
-- **Anti-Throttling** built-in with smart request spacing, retries, and user-agent rotation
 - **Cross-Platform** support for Windows, macOS, and Linux
 - **Lightweight** - tiny bundle size (~5MB), fast startup, low memory usage
+
+## Screenshots
+
+| Download Progress | Quality Selection |
+|:-:|:-:|
+| ![Downloading](public/Screenshots/downloading.png) | ![Quality Selection](public/Screenshots/quality-selection.png) |
+
+| Playlist Support | Settings |
+|:-:|:-:|
+| ![Playlist](public/Screenshots/playlist.png) | ![Settings](public/Screenshots/settings.png) |
 
 ## Download & Install
 

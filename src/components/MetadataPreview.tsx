@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Card, CardContent } from './ui/card';
 import { Button } from './ui/button';
 import {
   Select,
@@ -33,7 +33,6 @@ export function MetadataPreview({
   const [format, setFormat] = useState(defaultFormat || 'mp4');
 
   const maxHeight = metadata.maxHeight;
-  const baseQualityOptions = ['best', '480p', '720p', '1080p'] as const;
   const highResOptions: string[] = [];
   if (maxHeight && maxHeight >= 1440) {
     highResOptions.push('1440p');

@@ -27,7 +27,7 @@ export function AboutModal({ open, onOpenChange }: AboutModalProps) {
           <div className="space-y-2">
             <div className="flex items-center justify-between py-1.5 border-b border-border/50">
               <span className="text-muted-foreground">Version</span>
-              <span className="font-mono text-foreground">1.0.0</span>
+              <span className="font-mono text-foreground">0.1.0</span>
             </div>
             <div className="flex items-center justify-between py-1.5 border-b border-border/50">
               <span className="text-muted-foreground">License</span>

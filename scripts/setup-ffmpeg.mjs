@@ -176,6 +176,15 @@ async function main() {
     console.log(`\nffmpeg installed to: ${outputPath}`);
     const stats = fs.statSync(outputPath);
     console.log(`Size: ${(stats.size / 1024 / 1024).toFixed(1)} MB`);
+
+    // Enable resources bundling in tauri.conf.json
+    const tauriConfPath = path.join(__dirname, "..", "src-tauri", "tauri.conf.json");
+    const tauriConf = JSON.parse(fs.readFileSync(tauriConfPath, "utf-8"));
+    if (!tauriConf.bundle.resources.includes("binaries/*")) {
+      tauriConf.bundle.resources.push("binaries/*");
+      fs.writeFileSync(tauriConfPath, JSON.stringify(tauriConf, null, 2) + "\n");
+      console.log("Updated tauri.conf.json to bundle binaries/*");
+    }
   } finally {
     // Clean up archive
     if (fs.existsSync(archivePath)) {
