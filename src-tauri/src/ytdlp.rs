@@ -21,20 +21,23 @@ impl YtDlp {
         #[cfg(windows)]
         {
             cmd.creation_flags(CREATE_NO_WINDOW);
-            // Filter out PATH entries that contain reparse points (junctions/symlinks)
-            // to avoid WinError 448 "untrusted mount point" errors
+            // Replace PATH entries that are reparse points (junctions/symlinks) with their
+            // real target, to avoid WinError 448 "untrusted mount point" errors. Dropping them
+            // instead would hide tools like node under nvm-windows (C:\nvm4w\nodejs is a
+            // symlink), which yt-dlp needs as its JS runtime for YouTube.
             if let Ok(path_var) = std::env::var("PATH") {
-                let clean_path: Vec<&str> = path_var.split(';')
-                    .filter(|entry| {
-                        if entry.is_empty() {
-                            return false;
-                        }
+                let clean_path: Vec<String> = path_var.split(';')
+                    .filter(|entry| !entry.is_empty())
+                    .filter_map(|entry| {
                         let p = std::path::Path::new(entry);
-                        // Keep the entry if the path doesn't exist (harmless)
-                        // or if it's not a symlink/junction
                         match std::fs::symlink_metadata(p) {
-                            Ok(meta) => !meta.file_type().is_symlink(),
-                            Err(_) => true,
+                            Ok(meta) if meta.file_type().is_symlink() => {
+                                let target = std::fs::canonicalize(p).ok()?;
+                                let target = target.to_string_lossy();
+                                Some(target.strip_prefix(r"\\?\").unwrap_or(&target).to_string())
+                            }
+                            // Not a link, or doesn't exist (harmless): keep as is
+                            _ => Some(entry.to_string()),
                         }
                     })
                     .collect();
@@ -126,11 +129,14 @@ impl YtDlp {
 
     pub async fn get_metadata(&self, url: &str, cookie_browser: Option<&str>) -> Result<VideoMetadata, String> {
         log::debug!("Executing yt-dlp to fetch metadata");
+        // --flat-playlist: don't resolve every playlist entry here (slow, and one
+        // unavailable/age-gated video makes yt-dlp exit non-zero). No effect on single videos.
         let mut args = vec![
             "--dump-single-json",
+            "--flat-playlist",
             "--no-warnings",
         ];
-        
+
         // Add cookie browser if specified
         if let Some(browser) = cookie_browser {
             args.extend(["--cookies-from-browser", browser]);
@@ -512,6 +518,14 @@ impl YtDlp {
         );
 
         log::debug!("   Retry options enabled");
+
+        // YouTube needs a JS runtime to solve download-URL challenges; without one some
+        // videos fail with HTTP 403. yt-dlp only tries deno by default, so also allow node.
+        args.extend(["--js-runtimes", "node"].iter().map(|s| s.to_string()));
+
+        // On Windows yt-dlp writes stdout in cp1252. A title like "Tiësto" is then invalid
+        // UTF-8, which ends our line reader and closes the pipe, and yt-dlp dies with Errno 22.
+        args.extend(["--encoding", "utf-8"].iter().map(|s| s.to_string()));
 
         args.push(url.to_string());
 
