@@ -98,7 +98,7 @@ pub struct Settings {
     pub open_folder_on_complete: bool,
     #[serde(default)]
     pub skip_existing: bool,
-    #[serde(default)]
+    #[serde(default = "default_true")]
     pub organize_playlists: bool,
     #[serde(default)]
     pub prefer_high_fps: bool,
@@ -122,11 +122,15 @@ impl Default for Settings {
             theme: "dark".to_string(),
             open_folder_on_complete: false,
             skip_existing: false,
-            organize_playlists: false,
+            organize_playlists: true,
             prefer_high_fps: false,
             download_subtitles: false,
         }
     }
+}
+
+fn default_true() -> bool {
+    true
 }
 
 fn default_output_template() -> String {

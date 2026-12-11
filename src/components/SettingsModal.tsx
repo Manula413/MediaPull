@@ -325,7 +325,7 @@ export function SettingsModal({ open, onOpenChange, settings, onSave, onSelectFo
               }}
             />
             <label htmlFor="organize-playlists" className="text-sm font-medium leading-none">
-              Organize playlist downloads into playlist folders
+              Save playlists to Music/              Organize playlist downloads into playlist folderslt;playlist name              Organize playlist downloads into playlist foldersgt; inside the download folder
             </label>
           </div>
         </div>

@@ -73,6 +73,7 @@ fn main() {
             commands::check_dependencies,
             commands::get_video_metadata,
             commands::get_playlist_videos,
+            commands::get_downloaded_ids,
             commands::get_settings,
             commands::save_settings_command,
             commands::get_downloads,

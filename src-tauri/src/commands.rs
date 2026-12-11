@@ -88,6 +88,22 @@ pub async fn get_video_metadata(app: AppHandle, url: String, state: State<'_, Ap
     }
 }
 
+/// The `v=` id of a youtube.com/watch URL (the form batch downloads are queued with).
+fn youtube_video_id(url: &str) -> Option<&str> {
+    let query = url.split_once('?')?.1;
+    query
+        .split('&')
+        .find_map(|pair| pair.strip_prefix("v="))
+        .filter(|id| !id.is_empty())
+}
+
+/// Ids already downloaded as audio (`audio = true`) or as video, so the playlist
+/// preview can leave them unticked.
+#[tauri::command]
+pub async fn get_downloaded_ids(app: AppHandle, audio: bool) -> Result<Vec<String>, String> {
+    storage::load_downloaded_ids(&app, audio)
+}
+
 #[tauri::command]
 pub async fn get_playlist_videos(app: AppHandle, url: String, state: State<'_, AppState>) -> Result<Vec<VideoMetadata>, String> {
     log_and_emit!(app, "INFO", "Fetching playlist videos");
@@ -540,6 +556,11 @@ async fn start_download_task(
                         dl.file_path = Some(file_path.clone());
                         dl.completed_at = Some(chrono::Utc::now().timestamp());
                         log_and_emit!(app, "INFO", "Completed: {}", dl.title);
+                        if let Some(video_id) = youtube_video_id(&url) {
+                            if let Err(e) = storage::add_downloaded_id(&app, quality == "audio", video_id) {
+                                log::warn!("Could not record downloaded id {}: {}", video_id, e);
+                            }
+                        }
                     }
                     Err(e) => {
                         dl.status = DownloadStatus::Failed;

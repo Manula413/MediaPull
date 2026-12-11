@@ -39,8 +39,9 @@ export function HelpModal({ open, onOpenChange }: HelpModalProps) {
               <h3 className="text-sm font-semibold text-foreground mb-1">Playlist downloads</h3>
               <p>
                 Paste a playlist URL and MediaPull will show a preview of all videos.
-                You can download them all at once. Enable <span className="font-medium">Organize playlists</span> in
-                Settings to save each playlist into its own subfolder.
+                Videos you already downloaded are marked and left unticked, so you get only the rest.
+                Playlists are saved to <span className="font-medium">Music/&lt;playlist name&gt;</span> inside your
+                download folder; you can turn this off in Settings.
               </p>
             </section>
 

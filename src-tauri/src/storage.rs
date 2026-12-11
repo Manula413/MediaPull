@@ -89,3 +89,34 @@ pub fn save_downloads(app: &AppHandle, downloads: &[Download]) -> Result<(), Str
     std::fs::write(&path, content)
         .map_err(|e| format!("Failed to write downloads: {}", e))
 }
+
+/// Record of YouTube video ids that finished downloading, one id per line.
+/// Audio and video are tracked separately so having the MP3 doesn't hide the MP4.
+/// Unlike downloads.json it is never trimmed, so playlists can skip what's already done.
+fn downloaded_ids_path(app: &AppHandle, audio: bool) -> Result<PathBuf, String> {
+    let app_dir = get_app_data_dir(app)?;
+    std::fs::create_dir_all(&app_dir)
+        .map_err(|e| format!("Failed to create app data dir: {}", e))?;
+    Ok(app_dir.join(if audio { "downloaded-audio.txt" } else { "downloaded-video.txt" }))
+}
+
+pub fn load_downloaded_ids(app: &AppHandle, audio: bool) -> Result<Vec<String>, String> {
+    let path = downloaded_ids_path(app, audio)?;
+    if !path.exists() {
+        return Ok(Vec::new());
+    }
+    let content = std::fs::read_to_string(&path)
+        .map_err(|e| format!("Failed to read downloaded ids: {}", e))?;
+    Ok(content.lines().map(str::trim).filter(|l| !l.is_empty()).map(String::from).collect())
+}
+
+pub fn add_downloaded_id(app: &AppHandle, audio: bool, id: &str) -> Result<(), String> {
+    use std::io::Write;
+    let path = downloaded_ids_path(app, audio)?;
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+        .map_err(|e| format!("Failed to open downloaded ids: {}", e))?;
+    writeln!(file, "{}", id).map_err(|e| format!("Failed to write downloaded id: {}", e))
+}

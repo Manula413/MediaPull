@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { invoke } from '@tauri-apps/api/core';
 import { Card, CardContent } from './ui/card';
 import { Button } from './ui/button';
 import { Checkbox } from './ui/checkbox';
@@ -17,6 +18,31 @@ export function PlaylistPreview({ playlistMetadata, videos, onConfirm, onCancel 
   const [format, setFormat] = useState('mp4');
   const [quality, setQuality] = useState('1080p');
   const [downloading, setDownloading] = useState(false);
+  // Ids already downloaded, tracked separately for audio and video formats
+  const [doneIds, setDoneIds] = useState<{ audio: Set<string>; video: Set<string> } | null>(null);
+
+  useEffect(() => {
+    Promise.all([
+      invoke<string[]>('get_downloaded_ids', { audio: true }),
+      invoke<string[]>('get_downloaded_ids', { audio: false }),
+    ])
+      .then(([audio, video]) => setDoneIds({ audio: new Set(audio), video: new Set(video) }))
+      .catch(() => setDoneIds({ audio: new Set(), video: new Set() }));
+  }, []);
+
+  const isAudio = quality === 'audio';
+  const downloaded = useMemo(
+    () => (doneIds ? (isAudio ? doneIds.audio : doneIds.video) : new Set<string>()),
+    [doneIds, isAudio]
+  );
+  const downloadedCount = videos.filter(v => downloaded.has(v.id)).length;
+
+  // Start with only the not-yet-downloaded videos ticked (again when switching audio/video)
+  useEffect(() => {
+    if (doneIds) {
+      setSelectedIds(new Set(videos.filter(v => !downloaded.has(v.id)).map(v => v.id)));
+    }
+  }, [doneIds, downloaded, videos]);
 
   const toggleVideo = (id: string) => {
     const newSet = new Set(selectedIds);
@@ -63,6 +89,7 @@ export function PlaylistPreview({ playlistMetadata, videos, onConfirm, onCancel 
             <h3 className="text-lg font-semibold mb-2">📋 Playlist: {playlistMetadata.title}</h3>
             <p className="text-sm text-muted-foreground">
               {videos.length} videos • {selectedIds.size} selected
+              {downloadedCount > 0 && ` • ${downloadedCount} already downloaded as ${isAudio ? 'audio' : 'video'}`}
             </p>
           </div>
           <Button variant="ghost" size="icon" onClick={onCancel}>
@@ -151,7 +178,14 @@ export function PlaylistPreview({ playlistMetadata, videos, onConfirm, onCancel 
                   />
                 )}
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm line-clamp-2">{video.title}</p>
+                  <p className="font-medium text-sm line-clamp-2">
+                    {downloaded.has(video.id) && (
+                      <span className="mr-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground align-middle">
+                        Downloaded
+                      </span>
+                    )}
+                    {video.title}
+                  </p>
                   <div className="flex gap-2 text-xs text-muted-foreground mt-1">
                     {video.uploader && <span>{video.uploader}</span>}
                     {video.duration && <span>• {formatDuration(video.duration)}</span>}

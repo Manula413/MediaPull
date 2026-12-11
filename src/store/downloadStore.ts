@@ -12,6 +12,15 @@ const debugLog = (...args: unknown[]) => {
     console.log(...args);
   }
 };
+/** A playlist title made safe to use as a Windows/macOS/Linux folder name. */
+function safeFolderName(name: string): string {
+  const cleaned = name
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
+    .replace(/[. ]+$/, '')
+    .trim();
+  return cleaned || 'Playlist';
+}
+
 const debugError = (...args: unknown[]) => {
   if (DEBUG_LOGS) {
     // eslint-disable-next-line no-console
@@ -163,7 +172,10 @@ export const useDownloadStore = create<DownloadStore>((set, get) => ({
   startBatchDownload: async (videos: VideoMetadata[], format: string, quality: string, playlistTitle?: string) => {
     try {
       const settings = get().settings;
-      const subfolder = settings?.organizePlaylists && playlistTitle ? playlistTitle : undefined;
+      // Playlists go to <download location>/Music/<playlist name>
+      const subfolder = settings?.organizePlaylists && playlistTitle
+        ? `Music/${safeFolderName(playlistTitle)}`
+        : undefined;
       
       debugLog(`🚀 Queuing ${videos.length} videos for download (concurrency limit: ${settings?.concurrentDownloads || 2})`);
       
@@ -290,7 +302,7 @@ export const useDownloadStore = create<DownloadStore>((set, get) => ({
         if (download.subfolder) {
           // Use platform-appropriate separator
           const separator = folderPath.includes('\\') ? '\\' : '/';
-          folderPath = `${folderPath}${separator}${download.subfolder}`;
+          folderPath = `${folderPath}${separator}${download.subfolder.replace(/[\\/]/g, separator)}`;
         }
         
         // Normalize path separators for comparison (use forward slashes for Set key)
